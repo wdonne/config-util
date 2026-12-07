@@ -1,6 +1,6 @@
 //! Some simple utility functions to work with configurations.
-use config::{Config, ConfigError, Map, Source, Value};
-use std::env;
+use config::{Config, ConfigError, File, Map, Source, Value};
+use std::{env, path::PathBuf};
 
 const CONFIG_FILE: &str = "CONFIG_FILE";
 const DEFAULT_CONFIG_FILE: &str = "conf/application";
@@ -36,6 +36,18 @@ pub fn config_filename() -> String {
             .map_or(DEFAULT_CONFIG_FILE.to_string(), |s| s.to_string()),
         None => DEFAULT_CONFIG_FILE.to_string(),
     }
+}
+
+/// Loads the configuration from `conf` and, if not present, from the default loaded by the
+/// `config` function. The default is optional. So, it will not produce errors.
+pub fn load_config_or_default(
+    conf: Option<&PathBuf>,
+) -> Result<Option<config::Config>, ConfigError> {
+    Ok(if let Some(c) = conf.and_then(|c| c.to_str()) {
+        Some(Config::builder().add_source(File::with_name(c)).build()?)
+    } else {
+        config().ok()
+    })
 }
 
 /// Returns the map behind `path` as a `Config`.
